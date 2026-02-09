@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen BUMDes CMMS C</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #1a237e; --secondary: #0d47a1; }
+        body { background-color: #f4f7fa; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: var(--primary) !important; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .nav-link { color: white !important; font-weight: 500; }
+        .nav-link.active { background: rgba(255,255,255,0.2); border-radius: 5px; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .terbilang-box { background: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; font-style: italic; font-size: 0.8rem; }
+        
+        /* Area Slip Gaji */
+        .slip-preview { background: white; padding: 25px; border: 1px solid #ddd; border-radius: 8px; }
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white; }
+            .container { max-width: 100%; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand navbar-dark sticky-top no-print mb-4">
+    <div class="container text-center">
+        <div class="navbar-nav w-100 justify-content-around">
+            <a class="nav-link active" id="tab-kas" href="#" onclick="showPage('kas')">💰 Buku Kas Umum</a>
+            <a class="nav-link" id="tab-gaji" href="#" onclick="showPage('gaji')">📄 Modul Slip Gaji</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="page-kas" class="modul">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card p-4">
+                    <h5 class="fw-bold text-primary mb-3">Input Transaksi Kas</h5>
+                    <div class="mb-3">
+                        <label class="small fw-bold">Tanggal Transaksi</label>
+                        <input type="date" id="kasTanggal" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold">Jenis Transaksi</label>
+                        <select id="kasJenis" class="form-select fw-bold">
+                            <option value="MASUK" class="text-success">🟢 PEMASUKAN (DEBIT)</option>
+                            <option value="KELUAR" class="text-danger">🔴 PENGELUARAN (KREDIT)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold">Keterangan / Uraian</label>
+                        <textarea id="kasKet" class="form-control" rows="2" placeholder="Contoh: Hasil Unit Usaha Air Tirta Cikahuripan"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold">Nominal (Rp)</label>
+                        <input type="number" id="kasNominal" class="form-control" placeholder="0">
+                    </div>
+                    <button class="btn btn-primary w-100 py-2 fw-bold" onclick="simpanKas()">💾 Simpan ke Google Sheet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-gaji" class="modul" style="display:none;">
+        <div class="row g-4">
+            <div class="col-lg-5 no-print">
+                <div class="card p-4">
+                    <h5 class="fw-bold text-primary mb-3">Input Data Gaji</h5>
+                    <div class="mb-2">
+                        <label class="small fw-bold">Tanggal Slip</label>
+                        <input type="date" id="gajiTanggal" class="form-control form-control-sm" onchange="updateGaji()">
+                    </div>
+                    <div class="mb-2">
+                        <label class="small fw-bold">Nama Pegawai</label>
+                        <input type="text" id="gajiNama" class="form-control form-control-sm" placeholder="Nama Lengkap" oninput="updateGaji()">
+                    </div>
+                    <div class="mb-2">
+                        <label class="small fw-bold">Status</label>
+                        <select id="gajiStatus" class="form-select form-select-sm" onchange="updateGaji()">
+                            <option value="Karyawan Tetap">Tetap</option>
+                            <option value="Kontrak">Kontrak</option>
+                            <option value="Perjanjian Kerja">Perjanjian Kerja</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="small fw-bold">Jabatan</label>
+                        <input type="text" id="gajiJabatan" class="form-control form-control-sm" placeholder="Jabatan" oninput="updateGaji()">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="small fw-bold">Gaji Pokok</label>
+                            <input type="number" id="gajiPokok" class="form-control form-control-sm" value="0" oninput="updateGaji()">
+                        </div>
+                        <div class="col-6">
+                            <label class="small fw-bold">Tunjangan</label>
+                            <input type="number" id="gajiTunj" class="form-control form-control-sm" value="0" oninput="updateGaji()">
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm w-100 mb-2" onclick="clearGaji()">🗑️ Bersihkan Form</button>
+                    <button class="btn btn-primary w-100 mb-2 fw-bold" onclick="simpanGaji()">💾 Simpan Ke Database</button>
+                    <button class="btn btn-success w-100 fw-bold" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div id="slipArea" class="slip-preview bg-white">
+                    <div class="d-flex align-items-center border-bottom pb-3 mb-3">
+                        <img src="https://i.ibb.co.com/8gjqjMfB/logo-cmmsc.jpg" width="60" class="me-3">
+                        <div class="text-center w-100">
+                            <h6 class="mb-0 fw-bold">BUM DESA CMMS CIKAHURIPAN</h6>
+                            <h5 class="mb-0 fw-bold text-primary">BANGUN KARYA MANDIRI</h5>
+                            <small style="font-size: 0.65rem;">Desa Cikahuripan Kec. Klapanunggal Kab. Bogor</small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="text-center fw-bold text-decoration-underline mb-3">SLIP GAJI KARYAWAN</h6>
+                    
+                    <div class="row mb-3 small">
+                        <div class="col-7">
+                            <table class="w-100">
+                                <tr><td width="70">Nama</td><td>: <b id="outNama">-</b></td></tr>
+                                <tr><td>Jabatan</td><td>: <span id="outJabatan">-</span></td></tr>
+                            </table>
+                        </div>
+                        <div class="col-5 text-end">
+                            <table class="w-100">
+                                <tr><td>Tanggal</td><td>: <span id="outTgl">-</span></td></tr>
+                                <tr><td>Status</td><td>: <span id="outStatus">Tetap</span></td></tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="border p-2 bg-light mb-2 d-flex justify-content-between fw-bold">
+                        <span>Penerimaan Bersih</span>
+                        <span id="outTotal" class="text-primary">Rp 0</span>
+                    </div>
+
+                    <div class="terbilang-box mb-4">
+                        Terbilang: # <span id="outTerbilang">Nol Rupiah</span> #
+                    </div>
+
+                    <div class="row text-center mt-4 small">
+                        <div class="col-5">
+                            <p class="mb-5">Penerima,</p>
+                            <p class="fw-bold border-top d-inline-block px-3" id="outNamaTtd">( ............................ )</p>
+                        </div>
+                        <div class="col-2"></div>
+                        <div class="col-5">
+                            <p class="mb-5">Bogor, <span id="outTglTtd">-</span><br>Bendahara,</p>
+                            <p class="fw-bold border-top d-inline-block px-3">( ............................ )</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // GANTI DENGAN URL APPS SCRIPT BAPAK
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQKIF1TRpqraFGZWXybH8_15klLTNZoxDqjzqgh3YIWgWpxQJ5kgCU0ZC5ZDAoclShlQ/exec";
+
+    window.onload = () => {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('kasTanggal').value = today;
+        document.getElementById('gajiTanggal').value = today;
+        updateGaji();
+    };
+
+    function showPage(page) {
+        document.querySelectorAll('.modul').forEach(m => m.style.display = 'none');
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        document.getElementById('page-' + page).style.display = 'block';
+        document.getElementById('tab-' + page).classList.add('active');
+    }
+
+    // FUNGSI TERBILANG
+    function terbilang(n) {
+        const kata = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+        if (n < 12) return " " + kata[n];
+        if (n < 20) return terbilang(n - 10) + " Belas";
+        if (n < 100) return terbilang(Math.floor(n / 10)) + " Puluh" + terbilang(n % 10);
+        if (n < 200) return " Seratus" + terbilang(n - 100);
+        if (n < 1000) return terbilang(Math.floor(n / 100)) + " Ratus" + terbilang(n % 100);
+        if (n < 2000) return " Seribu" + terbilang(n - 1000);
+        if (n < 1000000) return terbilang(Math.floor(n / 1000)) + " Ribu" + terbilang(n % 1000);
+        if (n < 1000000000) return terbilang(Math.floor(n / 1000000)) + " Juta" + terbilang(n % 1000000);
+        return "";
+    }
+
+    // FUNGSI MODUL KAS
+    async function simpanKas() {
+        const data = {
+            type: "KAS",
+            tanggal: document.getElementById('kasTanggal').value,
+            jenis: document.getElementById('kasJenis').value,
+            keterangan: document.getElementById('kasKet').value,
+            nominal: document.getElementById('kasNominal').value,
+            operator: "Bendahara"
+        };
+        if(!data.nominal || !data.keterangan) return alert("Lengkapi keterangan dan nominal!");
+        
+        try {
+            await fetch(SCRIPT_URL, {method: 'POST', mode: 'no-cors', body: JSON.stringify(data)});
+            alert("✅ Transaksi Berhasil Disimpan ke Sheet!");
+            document.getElementById('kasKet').value = "";
+            document.getElementById('kasNominal').value = "";
+        } catch(e) { alert("❌ Gagal Simpan"); }
+    }
+
+    // FUNGSI MODUL GAJI
+    function updateGaji() {
+        const tglVal = new Date(document.getElementById('gajiTanggal').value);
+        const tglStr = tglVal.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+        const nama = document.getElementById('gajiNama').value || '-';
+        const pokok = parseInt(document.getElementById('gajiPokok').value) || 0;
+        const tunj = parseInt(document.getElementById('gajiTunj').value) || 0;
+        const total = pokok + tunj;
+
+        document.getElementById('outTgl').innerText = tglStr;
+        document.getElementById('outTglTtd').innerText = tglStr;
+        document.getElementById('outNama').innerText = nama;
+        document.getElementById('outNamaTtd').innerText = nama !== '-' ? "( " + nama + " )" : "( ............................ )";
+        document.getElementById('outStatus').innerText = document.getElementById('gajiStatus').value;
+        document.getElementById('outJabatan').innerText = document.getElementById('gajiJabatan').value || '-';
+        document.getElementById('outTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
+        document.getElementById('outTerbilang').innerText = total > 0 ? terbilang(total) + " Rupiah" : "Nol Rupiah";
+    }
+
+    function clearGaji() {
+        if(confirm("Hapus semua inputan?")) {
+            document.getElementById('gajiNama').value = "";
+            document.getElementById('gajiJabatan').value = "";
+            document.getElementById('gajiPokok').value = 0;
+            document.getElementById('gajiTunj').value = 0;
+            updateGaji();
+        }
+    }
+
+    async function simpanGaji() {
+        const data = {
+            type: "GAJI",
+            tanggal: document.getElementById('gajiTanggal').value,
+            nama: document.getElementById('gajiNama').value,
+            jabatan: document.getElementById('gajiJabatan').value,
+            total: parseInt(document.getElementById('gajiPokok').value) + parseInt(document.getElementById('gajiTunj').value)
+        };
+        if(!data.nama) return alert("Nama pegawai harus diisi!");
+        
+        try {
+            await fetch(SCRIPT_URL, {method: 'POST', mode: 'no-cors', body: JSON.stringify(data)});
+            alert("✅ Data Gaji Berhasil Disinkron!");
+        } catch(e) { alert("❌ Gagal Simpan"); }
+    }
+</script>
+</body>
+</html>
